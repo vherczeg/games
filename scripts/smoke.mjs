@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { createReadStream } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { extname, resolve, sep } from 'node:path';
+
+const source = resolve(process.argv[2] ?? '.game-source');
+const require = createRequire(resolve(source, 'package.json'));
+const { chromium, devices, expect } = require('@playwright/test');
+const root = resolve('_site');
+const gamePath = '/brainrot-defense/';
+const types = {
+  '.css': 'text/css',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
+  '.webp': 'image/webp',
+};
+
+async function serve(request, response) {
+  const path = new URL(request.url, 'http://localhost').pathname;
+  const file = resolve(root, '.' + path + (path.endsWith('/') ? 'index.html' : ''));
+  if (!file.startsWith(root + sep)) {
+    response.writeHead(404).end();
+    return;
+  }
+  try {
+    if (!(await stat(file)).isFile()) {
+      response.writeHead(404).end();
+      return;
+    }
+  } catch (error) {
+    response.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
+    return;
+  }
+  response.setHeader('content-type', types[extname(file)] ?? 'application/octet-stream');
+  createReadStream(file).pipe(response);
+}
+
+async function startPlaying(page) {
+  await page.getByTestId('menu-continue').click();
+  const tutorial = page.getByTestId('tutorial-dismiss');
+  if (await tutorial.isVisible()) await tutorial.click();
+  await expect(page.getByTestId('battlefield')).toBeVisible();
+}
+
+async function checkSite(browser, origin, device) {
+  const context = await browser.newContext(devices[device]);
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+      if (message.text().includes('Service worker registration failed')) errors.push(message.text());
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 400 && new URL(response.url()).origin === origin) {
+        errors.push(`${response.status()} ${response.url()}`);
+      }
+    });
+
+    assert.equal((await page.goto(origin)).status(), 200);
+    await expect(page.getByRole('heading', { name: 'Családi játékok.' })).toBeVisible();
+    await page.locator('.cover img').evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    if (process.env.GAMES_SCREENSHOT_DIR) {
+      const screenshot = device === 'Pixel 7' ? 'games-mobile.png' : 'games-desktop.png';
+      await page.screenshot({ path: resolve(process.env.GAMES_SCREENSHOT_DIR, screenshot), fullPage: true });
+    }
+
+    await page.getByRole('link', { name: 'Játék indítása' }).click();
+    await expect(page).toHaveURL(origin + gamePath);
+    await expect(page.getByTestId('menu-continue')).toBeVisible();
+    const manifestUrl = await page.locator('link[rel="manifest"]').evaluate((link) => link.href);
+    const manifestResponse = await context.request.get(manifestUrl);
+    assert.ok(manifestResponse.ok());
+    const manifest = await manifestResponse.json();
+    assert.equal(new URL(manifest.scope, manifestUrl).href, origin + gamePath);
+    assert.equal(new URL(manifest.start_url, manifestUrl).href, origin + gamePath);
+    for (const icon of manifest.icons) {
+      const response = await context.request.get(new URL(icon.src, manifestUrl).href);
+      assert.ok(response.ok() && response.headers()['content-type'].startsWith('image/'));
+    }
+
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45_000 });
+    const registration = await page.evaluate(async () => {
+      const ready = await navigator.serviceWorker.ready;
+      return {
+        scope: ready.scope,
+        script: ready.active?.scriptURL,
+        root: Boolean(await navigator.serviceWorker.getRegistration('/')),
+        sibling: Boolean(await navigator.serviceWorker.getRegistration('/other-game/')),
+      };
+    });
+    assert.deepEqual(registration, {
+      scope: origin + gamePath,
+      script: origin + gamePath + 'sw.js',
+      root: false,
+      sibling: false,
+    });
+
+    await page.getByTestId('menu-profiles').click();
+    await page.getByTestId('new-profile-name').fill('Tesztjátékos');
+    await page.getByTestId('create-profile').click();
+    await page.getByTestId('tutorial-dismiss').click();
+    await expect(page.locator('.game-topbar .eyebrow')).toHaveText('Tesztjátékos');
+
+    await page.getByTestId('shop-buy-laser-crocodile').click();
+    await expect(page.getByTestId('coins-value')).toHaveAttribute('data-coins', '250');
+    await expect(page.getByTestId('unit-count')).toHaveAttribute('data-count', '4');
+    await page.getByTestId('accessible-panel').locator('summary').click();
+    await page.getByTestId('accessible-unit-unit-2').click();
+    await page.getByTestId('accessible-cell-2-4').click();
+    await expect(page.getByTestId('unit-inspector')).toContainText('2. rang');
+    await expect(page.getByTestId('unit-count')).toHaveAttribute('data-count', '3');
+
+    await page.getByTestId('battle-button').click();
+    await expect(page.getByTestId('result-title')).toContainText('teljesítve', { timeout: 60_000 });
+    await expect(page.getByTestId('result-xp-reward')).toBeVisible();
+    await page.getByTestId('result-next').click();
+    await expect(page.locator('.game-topbar__title h1')).toContainText('2. hullám');
+    await expect(page.getByTestId('save-status')).toContainText('Elmentve');
+
+    await page.getByTestId('game-menu').click();
+    await page.getByTestId('menu-save').click();
+    const download = page.waitForEvent('download');
+    await page.getByTestId('export-save').click();
+    const envelope = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+    assert.equal(envelope.profile.name, 'Tesztjátékos');
+    envelope.profile.coins = 4321;
+    await page.getByTestId('import-save-input').setInputFiles({
+      name: 'tesztmentes.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(envelope)),
+    });
+    await page.getByTestId('import-confirm').click();
+    await expect(page.getByTestId('coins-value')).toHaveAttribute('data-coins', '4321');
+    await expect(page.getByTestId('save-status')).toContainText('Elmentve');
+
+    await context.setOffline(true);
+    await page.reload();
+    await startPlaying(page);
+    await expect(page.locator('.game-topbar .eyebrow')).toHaveText('Tesztjátékos');
+    await expect(page.getByTestId('coins-value')).toHaveAttribute('data-coins', '4321');
+    await expect(page.locator('.game-topbar__title h1')).toContainText('2. hullám');
+    assert.deepEqual(errors, [], device + ' browser errors');
+    console.log(`${device}: portal, assets, profiles, merge, battle, save, offline and isolation passed.`);
+  } finally {
+    await context.close();
+  }
+}
+
+const server = process.env.SMOKE_URL ? null : createServer(serve);
+if (server) {
+  await new Promise((done, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', done);
+  });
+}
+const origin = process.env.SMOKE_URL
+  ? new URL(process.env.SMOKE_URL).origin
+  : `http://127.0.0.1:${server.address().port}`;
+
+let browser;
+try {
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHROME === '1' ? 'chrome' : undefined });
+  for (const device of ['Desktop Chrome', 'Pixel 7']) {
+    await checkSite(browser, origin, device);
+  }
+} finally {
+  await browser?.close();
+  server?.close();
+}

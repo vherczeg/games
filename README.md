@@ -1,0 +1,19 @@
+# Herczeg Games
+
+A magyar nyelvű családi játékportál a [games.herczeg.cc](https://games.herczeg.cc/) címen fut. A [Brainrot Defense](https://games.herczeg.cc/brainrot-defense/) forrása a [saját repositoryjában](https://github.com/vherczeg/brainrot-defense) található.
+
+## Kiadás
+
+A `brainrot-defense.sha` a játék kiadásra kiválasztott, teljes commitazonosítója a játék `main` ágáról. Új játékverzióhoz ezt a fájlt kell módosítani egy PR-ban. A portál `main` ágára kerülő módosítás ellenőrzést és automatikus publikálást indít, ha a `GAMES_PUBLISH_ENABLED` repository-változó értéke `true`. Ez a változó a DNS és HTTPS beállításának befejezésekor kapcsolható be.
+
+A workflow a játék tesztjei után `VITE_BASE_PATH=/brainrot-defense/` beállítással készíti el az éles buildet. A portál a `site/` mappából, a játék a buildből kerül a közös Pages artifactba. A gyökérben lévő `release.json` megadja az éles játék commitját.
+
+Kézi kiadáshoz indítsd a **Build and publish Herczeg Games** workflow-t a portál `main` ágáról. Egyszeri visszaállításhoz add meg egy előző kiadás teljes játék-SHA-ját a `brainrot_sha` mezőben. Tartós visszaállításhoz állítsd vissza a `brainrot-defense.sha` fájlt is egy PR-ban. A portál változtatása külön Git reverttel állítható vissza. A visszaállítás után ellenőrizd az olyan mentések betöltését, amelyek újabb játékverzióval készültek.
+
+## Játékok hozzáadása
+
+Adj egy új kártyát a `site/index.html` katalógusához, és egészítsd ki a workflow build- és összeszerelési lépéseit. Minden játék külön URL-előtagot, service worker-hatókört, cache-nevet és böngészős adatbázisnevet kapjon. Az új játék forrása a saját repositoryjában marad.
+
+## Mentések
+
+A Brainrot Defense a böngésző IndexedDB-tárában tartja a profilokat. Másik domainről vagy böngészőből a játék beépített JSON-exportjával és importjával hozhatók át. A forgalmazott artifact csak a portál fájljait és a játék buildjét tartalmazza.

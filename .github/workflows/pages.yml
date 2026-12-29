@@ -1,0 +1,113 @@
+name: Build and publish Herczeg Games
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      brainrot_sha:
+        description: Optional full Brainrot Defense main commit SHA for a one-off rollback
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: games-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the portal
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out the public game source
+        uses: actions/checkout@v4
+        with:
+          repository: vherczeg/brainrot-defense
+          ref: main
+          fetch-depth: 0
+          path: .game-source
+          persist-credentials: false
+
+      - name: Select a game commit from main
+        env:
+          REQUESTED_SHA: ${{ inputs.brainrot_sha }}
+        run: |
+          sha="${REQUESTED_SHA:-$(tr -d '[:space:]' < brainrot-defense.sha)}"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Expected a full lowercase commit SHA." >&2
+            exit 1
+          fi
+          git -C .game-source merge-base --is-ancestor "$sha" HEAD
+          git -C .game-source checkout --detach "$sha"
+          printf 'Brainrot Defense source: %s\n' "$sha" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .game-source/.nvmrc
+          cache: npm
+          cache-dependency-path: .game-source/package-lock.json
+
+      - name: Verify the game before packaging
+        working-directory: .game-source
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - name: Build the game for its own path
+        working-directory: .game-source
+        env:
+          VITE_BASE_PATH: /brainrot-defense/
+        run: |
+          # The old standalone-domain file belongs to the source repo, not the portal.
+          rm -f public/CNAME
+          npm run build -- --sourcemap hidden
+          npm run verify:build
+
+      - name: Assemble the static site
+        run: node scripts/assemble.mjs .game-source
+
+      - name: Test the assembled portal on desktop and mobile
+        run: node scripts/smoke.mjs .game-source
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && vars.GAMES_PUBLISH_ENABLED == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && vars.GAMES_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy portal and game together
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Check the published HTTPS site
+        run: |
+          for path in / /brainrot-defense/ /brainrot-defense/sw.js /brainrot-defense/manifest.webmanifest; do
+            curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 5 \
+              --max-time 20 "https://games.herczeg.cc${path}" --output /dev/null
+          done
