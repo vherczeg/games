@@ -154,6 +154,7 @@ async function checkSite(browser, origin, device) {
     await expect(page.locator('.atlas-row')).toHaveCount(52);
     await expect(page.locator('#formula')).toHaveValue('');
     assert.equal(await page.locator('#formula').getAttribute('placeholder'), null);
+    await expect(page.getByRole('button',{name:'Számítás',exact:true})).toHaveText('=');
     await expect(page.locator('.exact')).toHaveCount(0);
     await page.locator('.presets button[title="9^99"]').click();
     await expect(page.locator('#formula')).toHaveValue('9^99');
