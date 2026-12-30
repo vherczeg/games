@@ -17,3 +17,7 @@ Adj egy új kártyát a `site/index.html` katalógusához, és egészítsd ki a 
 ## Mentések
 
 A Brainrot Defense a böngésző IndexedDB-tárában tartja a profilokat. Másik domainről vagy böngészőből a játék beépített JSON-exportjával és importjával hozhatók át. A forgalmazott artifact csak a portál fájljait és a játék buildjét tartalmazza.
+
+## BigNumCalc
+
+A [BigNumCalc](https://games.herczeg.cc/bignumcalc/) statikus, magyar–angol demó; a kipróbált v0.3 privát fejlesztői forrásból készült v0.3.1 build található a `site/bignumcalc/` mappában. Ez a projekt első, kisméretű kiadási artifactja; a szerkeszthető fejlesztői forrás külön, privát csomagban marad. A fájlok csak a BigNumCalc buildet tartalmazzák, a portál összeállítása azokat változtatás nélkül másolja. A relatív asset URL-ek és manifest a `/bignumcalc/` útvonalon működnek; a worker saját hatókörrel és cache-előtaggal rendelkezik. A Brainrot SHA változatlan. Az új kártya és build eltávolításához kizárólag a BigNumCalc integrációs commitot kell visszavonni. DNS-változtatás nem szükséges.

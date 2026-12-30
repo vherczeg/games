@@ -31,5 +31,7 @@ await cp(dist, resolve(output, 'brainrot-defense'), {
   filter: (path) => !path.endsWith('.map'),
 });
 await writeFile(resolve(output, '.nojekyll'), '');
-await writeFile(resolve(output, 'release.json'), JSON.stringify({ brainrotDefense: sha }) + '\n');
+await access(resolve(output, 'bignumcalc/index.html'));
+const calcRelease = JSON.parse(await readFile(resolve(output,'bignumcalc/release.json'),'utf8'));
+await writeFile(resolve(output, 'release.json'), JSON.stringify({ brainrotDefense: sha, bigNumCalc: calcRelease }) + '\n');
 console.log(`Assembled portal with Brainrot Defense ${sha}.`);
