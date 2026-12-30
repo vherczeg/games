@@ -152,6 +152,15 @@ async function checkSite(browser, origin, device) {
     await expect(page).toHaveURL(origin + calcPath);
     await expect(page.locator('.brand')).toContainText('BigNumCalc');
     await expect(page.locator('.atlas-row')).toHaveCount(52);
+    await expect(page.locator('#formula')).toHaveValue('');
+    assert.equal(await page.locator('#formula').getAttribute('placeholder'), null);
+    await expect(page.locator('.exact')).toHaveCount(0);
+    await page.locator('.presets button[title="9^99"]').click();
+    await expect(page.locator('#formula')).toHaveValue('9^99');
+    await expect(page.locator('.metric strong')).toHaveText('95');
+    await page.getByRole('button',{name:'Törlés',exact:true}).click();
+    await expect(page.locator('#formula')).toHaveValue('');
+    await expect(page.locator('.exact')).toHaveCount(0);
     await page.locator('#formula').fill('55555544444');
     await page.getByRole('button',{name:'Számítás',exact:true}).click();
     await expect(page.locator('.exact')).toHaveText('55 555 544 444');
