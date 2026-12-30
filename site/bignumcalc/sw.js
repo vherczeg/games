@@ -1,4 +1,4 @@
-const PREFIX='bignumcalc-'+encodeURIComponent(new URL(self.registration.scope).pathname)+'-',VERSION=PREFIX+"5bdbbb40fcc",FILES=["./","./assets/index-CKQvrx01.js","./assets/index-dPx_qUwc.css","./index.html","./manifest.webmanifest","./orbit.svg"];
+const PREFIX='bignumcalc-'+encodeURIComponent(new URL(self.registration.scope).pathname)+'-',VERSION=PREFIX+"1d3fd374bd9",FILES=["./","./assets/index-DpbiRNR-.css","./assets/index-bl8vebpU.js","./index.html","./manifest.webmanifest","./orbit.svg"];
 self.addEventListener('install',event=>event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(PREFIX)&&key!==VERSION).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{const url=new URL(event.request.url),scope=new URL(self.registration.scope);

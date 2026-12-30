@@ -182,6 +182,57 @@ async function checkSite(browser, origin, device) {
     await page.getByText('EN',{exact:true}).click();
     await expect(page.locator('.readout-text')).toContainText('194 times ten to the power of 951');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+
+    // Five missions per round, no repeated questions in consecutive rounds.
+    await page.getByText('HU',{exact:true}).click();
+    await page.getByRole('button',{name:/Küldetések/}).click();
+    await expect(page.locator('.quiz-meta')).toContainText('200 kérdés');
+    const seenQuestions = new Set();
+    for(let round=0; round<2; round++){
+      for(let question=0; question<5; question++){
+        const id=await page.locator('.missionquestion').getAttribute('data-question-id');
+        assert.ok(id && !seenQuestions.has(id),'New question each round: '+id);
+        seenQuestions.add(id);
+        await expect(page.locator('.steps button')).toHaveCount(5);
+        await expect(page.locator('.counter')).toContainText(String(question)+'/5');
+        await expect(page.locator('.answergrid button')).toHaveCount(3);
+        if(question===0 && round===0){
+          await page.getByRole('button',{name:/Kérek egy tippet/}).click();
+          await expect(page.locator('.hint')).toBeVisible();
+          await page.getByText('EN',{exact:true}).click();
+          await expect(page.locator('.quiz-meta')).toContainText('200 questions');
+          await expect(page.locator('.missionquestion')).toHaveAttribute('data-question-id',id);
+          await page.getByText('HU',{exact:true}).click();
+        }
+        // Click answers until we find the single correct one; the UI permits retries.
+        for(let option=0; option<3; option++){
+          await page.locator('.answergrid button').nth(option).click();
+          if(await page.locator('.feedback.success').isVisible())break;
+          await expect(page.locator('.feedback.tryagain')).toBeVisible();
+        }
+        await expect(page.locator('.feedback.success')).toBeVisible();
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+        if(question===0&&round===0){
+          await page.getByRole('button',{name:'Megnézem a kalkulátorban',exact:true}).click();
+          await expect(page.locator('.exact')).toBeVisible();
+          await page.getByRole('button',{name:/Küldetések/}).click();
+          await expect(page.locator('.missionquestion')).toHaveAttribute('data-question-id',id);
+          await expect(page.locator('.feedback.success')).toBeVisible();
+        }
+        await page.locator('.missionactions .primary').click();
+      }
+      await expect(page.locator('.victory')).toBeVisible();
+      await expect(page.locator('.counter')).toContainText('5/5');
+      await page.getByRole('button',{name:'Újabb 5 kérdés',exact:true}).click();
+      await expect(page.locator('.counter')).toContainText('0/5');
+    }
+    const thirdId=await page.locator('.missionquestion').getAttribute('data-question-id');
+    assert.ok(!seenQuestions.has(thirdId));
+    await page.reload();
+    await page.getByRole('button',{name:/Küldetések/}).click();
+    const afterReloadId=await page.locator('.missionquestion').getAttribute('data-question-id');
+    assert.ok(afterReloadId && afterReloadId!==thirdId && !seenQuestions.has(afterReloadId));
+    await page.getByRole('button',{name:'Kalkulátor',exact:false}).click();
     const calcManifestUrl = await page.locator('link[rel="manifest"]').evaluate(link => link.href);
     const calcManifestResponse = await context.request.get(calcManifestUrl);
     assert.ok(calcManifestResponse.ok());
@@ -243,3 +294,4 @@ try {
   await browser?.close();
   server?.close();
 }
+
