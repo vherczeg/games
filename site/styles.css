@@ -221,3 +221,9 @@ nav a span { color: var(--accent); margin-inline-start: 5px; }
   .game-body { padding: clamp(21px, 6vw, 32px); }
   .description { margin-bottom: 19px; }
 }
+
+/* BigNumCalc catalog artwork, separate from the Brainrot card. */
+.bignum-cover { display:grid;place-items:center; background:radial-gradient(ellipse at 42% 42%,#234a78 0%,#14213e 40%,#101124 77%);color:#e8fafa; }
+.bignum-cover::after { background:none; }
+.bignum-orbit { z-index:2;display:grid;place-content:center;justify-items:center;width:clamp(150px,40%,220px);aspect-ratio:1;border:1px solid #78e1d7;border-radius:50%;box-shadow:0 0 42px #73e5d953,inset 0 0 35px #62d8d327; background:radial-gradient(circle,#244f64,#10263c 72%); }
+.bignum-orbit b { font-size:clamp(2rem,4vw,3.8rem);line-height:1.05; }.bignum-orbit sup{font-size:.5em;}.bignum-orbit small {color:#b6efe8;font-size:.8rem;letter-spacing:.2em;}.bignum-stars{position:absolute;inset:10% auto auto 12%;font-size:clamp(1rem,3vw,2rem);color:#b6efe8;}.bignum-caption{position:absolute;inset:auto 10% 12% auto;color:#c5e0ff;font-size:clamp(.85rem,2vw,1.3rem);}

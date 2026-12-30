@@ -1,0 +1,1 @@
+{"name": "BigNumCalc – Óriásszám-kalkulátor", "short_name": "BigNumCalc", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#10172f", "theme_color": "#111a36", "icons": [{"src": "orbit.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}], "id": "./"}

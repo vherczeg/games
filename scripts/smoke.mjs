@@ -10,6 +10,7 @@ const require = createRequire(resolve(source, 'package.json'));
 const { chromium, devices, expect } = require('@playwright/test');
 const root = resolve('_site');
 const gamePath = '/brainrot-defense/';
+const calcPath = '/bignumcalc/';
 const types = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
@@ -88,15 +89,15 @@ async function checkSite(browser, origin, device) {
     }
 
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45_000 });
-    const registration = await page.evaluate(async () => {
+    const registration = await page.evaluate(async (siblingPath) => {
       const ready = await navigator.serviceWorker.ready;
       return {
         scope: ready.scope,
         script: ready.active?.scriptURL,
         root: Boolean(await navigator.serviceWorker.getRegistration('/')),
-        sibling: Boolean(await navigator.serviceWorker.getRegistration('/other-game/')),
+        sibling: Boolean(await navigator.serviceWorker.getRegistration(siblingPath)),
       };
-    });
+    }, calcPath);
     assert.deepEqual(registration, {
       scope: origin + gamePath,
       script: origin + gamePath + 'sw.js',
@@ -142,6 +143,49 @@ async function checkSite(browser, origin, device) {
     await expect(page.getByTestId('coins-value')).toHaveAttribute('data-coins', '4321');
     await expect(page.getByTestId('save-status')).toContainText('Elmentve');
 
+    // Real sibling route, in the same disposable browser context as the test save.
+    const brainrotCaches = await page.evaluate(() => caches.keys());
+    assert.ok(brainrotCaches.length > 0);
+    await page.goto(origin);
+    assert.equal(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), false);
+    await page.getByRole('link', {name:'Óriásszámok kipróbálása',exact:true}).click();
+    await expect(page).toHaveURL(origin + calcPath);
+    await expect(page.locator('.brand')).toContainText('BigNumCalc');
+    await expect(page.locator('.atlas-row')).toHaveCount(52);
+    await page.locator('#formula').fill('55555544444');
+    await page.getByRole('button',{name:'Számítás',exact:true}).click();
+    await expect(page.locator('.exact')).toHaveText('55 555 544 444');
+    await expect(page.locator('.readout-text')).toHaveText('55 milliárd 555 millió 544 ezer 444');
+    await page.getByText('EN',{exact:true}).click();
+    await expect(page.locator('.readout-text')).toHaveText('55 billion 555 million 544 thousand 444');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const calcManifestUrl = await page.locator('link[rel="manifest"]').evaluate(link => link.href);
+    const calcManifestResponse = await context.request.get(calcManifestUrl);
+    assert.ok(calcManifestResponse.ok());
+    const calcManifest = await calcManifestResponse.json();
+    for (const key of ['scope','start_url','id']) assert.equal(new URL(calcManifest[key],calcManifestUrl).href,origin+calcPath);
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller),null,{timeout:45000});
+    const calcIsolation = await page.evaluate(async () => ({
+      scopes: (await navigator.serviceWorker.getRegistrations()).map(r=>new URL(r.scope).pathname).sort(),
+      root: Boolean(await navigator.serviceWorker.getRegistration('/')),
+      controller: navigator.serviceWorker.controller?.scriptURL,
+      caches: await caches.keys(),
+    }));
+    assert.deepEqual(calcIsolation.scopes, [calcPath,gamePath].sort());
+    assert.equal(calcIsolation.root,false);
+    assert.equal(calcIsolation.controller,origin + calcPath + 'sw.js');
+    assert.ok(calcIsolation.caches.some(k=>k.startsWith('bignumcalc-%2Fbignumcalc%2F-')));
+    for (const name of brainrotCaches) assert.ok(calcIsolation.caches.includes(name),'Brainrot cache preserved');
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('.brand')).toContainText('BigNumCalc');
+    await expect(page.locator('.atlas-row')).toHaveCount(52);
+    await context.setOffline(false);
+    await page.goto(origin+gamePath);
+    await startPlaying(page);
+    await expect(page.locator('.game-topbar .eyebrow')).toHaveText('Tesztjátékos');
+    await expect(page.getByTestId('coins-value')).toHaveAttribute('data-coins', '4321');
+    await expect(page.locator('.game-topbar__title h1')).toContainText('2. hullám');
     await context.setOffline(true);
     await page.reload();
     await startPlaying(page);
