@@ -89,15 +89,15 @@ async function checkSite(browser, origin, device) {
     }
 
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 45_000 });
-    const registration = await page.evaluate(async () => {
+    const registration = await page.evaluate(async (siblingPath) => {
       const ready = await navigator.serviceWorker.ready;
       return {
         scope: ready.scope,
         script: ready.active?.scriptURL,
         root: Boolean(await navigator.serviceWorker.getRegistration('/')),
-        sibling: Boolean(await navigator.serviceWorker.getRegistration(calcPath)),
+        sibling: Boolean(await navigator.serviceWorker.getRegistration(siblingPath)),
       };
-    });
+    }, calcPath);
     assert.deepEqual(registration, {
       scope: origin + gamePath,
       script: origin + gamePath + 'sw.js',
