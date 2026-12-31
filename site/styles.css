@@ -113,6 +113,10 @@ nav a span { color: var(--accent); margin-inline-start: 5px; }
   object-fit: cover;
   object-position: 76% 57%;
 }
+.ferry-art {
+  object-position: center;
+  transform: scale(1.48);
+}
 .cover::after {
   content: "";
   position: absolute;

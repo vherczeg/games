@@ -21,3 +21,9 @@ A Brainrot Defense a böngésző IndexedDB-tárában tartja a profilokat. Másik
 ## BigNumCalc
 
 A [BigNumCalc](https://games.herczeg.cc/bignumcalc/) statikus, magyar–angol demó; a kipróbált v0.3 privát fejlesztői forrásból készült v0.3.1 build található a `site/bignumcalc/` mappában. Ez a projekt első, kisméretű kiadási artifactja; a szerkeszthető fejlesztői forrás külön, privát csomagban marad. A fájlok csak a BigNumCalc buildet tartalmazzák, a portál összeállítása azokat változtatás nélkül másolja. A relatív asset URL-ek és manifest a `/bignumcalc/` útvonalon működnek; a worker saját hatókörrel és cache-előtaggal rendelkezik. A Brainrot SHA változatlan. Az új kártya és build eltávolításához kizárólag a BigNumCalc integrációs commitot kell visszavonni. DNS-változtatás nem szükséges.
+
+## Az utolsó komp
+
+A [magyar kiadás](https://games.herczeg.cc/lastferry/) statikus csomagja a `site/lastferry/` mappában van. A forrás privát repóban marad. A pontos alapcommitot és a build beállításait a csomag `release.json` fájlja rögzíti. A játék forrásából Node.js 24 alatt az `npm ci`, majd az `npm run build -- --base /lastferry/` állítja elő a csomagot. Az éles buildben a fejlesztői libajutalom ki van kapcsolva.
+
+Az offline service worker a `/lastferry/` hatókörhöz tartozik, a mentések a böngészőben maradnak. Másik címről a Mentések panel exportálás és importálás műveleteivel vihetők át.

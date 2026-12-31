@@ -11,6 +11,7 @@ const { chromium, devices, expect } = require('@playwright/test');
 const root = resolve('_site');
 const gamePath = '/brainrot-defense/';
 const calcPath = '/bignumcalc/';
+const ferryPath = '/lastferry/';
 const types = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
@@ -20,6 +21,9 @@ const types = {
   '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json',
   '.webp': 'image/webp',
+  '.wav': 'audio/wav',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
 };
 
 async function serve(request, response) {
@@ -67,6 +71,9 @@ async function checkSite(browser, origin, device) {
 
     assert.equal((await page.goto(origin)).status(), 200);
     await expect(page.getByRole('heading', { name: 'Családi játékok.' })).toBeVisible();
+    await expect(page.locator('.games-grid .game h2')).toHaveText([
+      'BigNumCalc', 'Brainrot Defense', 'Az utolsó komp',
+    ]);
     await page.locator('.cover img').evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     if (process.env.GAMES_SCREENSHOT_DIR) {
@@ -266,6 +273,27 @@ async function checkSite(browser, origin, device) {
     await expect(page.locator('.game-topbar .eyebrow')).toHaveText('Tesztjátékos');
     await expect(page.getByTestId('coins-value')).toHaveAttribute('data-coins', '4321');
     await expect(page.locator('.game-topbar__title h1')).toContainText('2. hullám');
+    await context.setOffline(false);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(origin);
+    await page.getByRole('link', { name: 'Az utolsó komp indítása' }).click();
+    await expect(page).toHaveURL(origin + ferryPath);
+    await expect(page).toHaveTitle(/^Az utolsó komp/);
+    const firstTrip = page.getByRole('button', { name: /^Első fuvar/ });
+    await expect(firstTrip).toBeVisible({ timeout: 30000 });
+    assert.equal(await page.locator('html').getAttribute('lang'), 'hu');
+    await page.waitForFunction(
+      path => navigator.serviceWorker.controller?.scriptURL === new URL(path + 'offline.js', location.origin).href,
+      ferryPath,
+      { timeout: 45000 },
+    );
+    const ferryScopes = await page.evaluate(async () =>
+      (await navigator.serviceWorker.getRegistrations()).map(registration => new URL(registration.scope).pathname).sort(),
+    );
+    assert.deepEqual(ferryScopes, [calcPath, gamePath, ferryPath].sort());
+    await context.setOffline(true);
+    await page.reload();
+    await expect(firstTrip).toBeVisible({ timeout: 30000 });
     assert.deepEqual(errors, [], device + ' browser errors');
     console.log(`${device}: portal, assets, profiles, merge, battle, save, offline and isolation passed.`);
   } finally {

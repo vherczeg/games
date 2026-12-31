@@ -32,6 +32,12 @@ await cp(dist, resolve(output, 'brainrot-defense'), {
 });
 await writeFile(resolve(output, '.nojekyll'), '');
 await access(resolve(output, 'bignumcalc/index.html'));
+await Promise.all(
+  ['index.html', 'offline.js', 'malomfalva-menu.webp'].map(file => access(resolve(output, 'lastferry', file))),
+);
 const calcRelease = JSON.parse(await readFile(resolve(output,'bignumcalc/release.json'),'utf8'));
-await writeFile(resolve(output, 'release.json'), JSON.stringify({ brainrotDefense: sha, bigNumCalc: calcRelease }) + '\n');
+const ferryRelease = JSON.parse(await readFile(resolve(output, 'lastferry/release.json'), 'utf8'));
+await writeFile(resolve(output, 'release.json'), JSON.stringify({
+  brainrotDefense: sha, bigNumCalc: calcRelease, lastFerry: ferryRelease,
+}) + '\n');
 console.log(`Assembled portal with Brainrot Defense ${sha}.`);
