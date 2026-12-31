@@ -1,6 +1,10 @@
 {
-  "language": "hu",
   "version": "1.0.0-rc.1",
-  "base": "/lastferry/",
-  "sourceCommit": "faf45e4446d96f89d131713594623f501f241a93"
+  "language": "hu",
+  "languages": [
+    "hu",
+    "en"
+  ],
+  "sourceCommit": "95dec6c373460b56bdcae90e86c97b1586897ab7",
+  "base": "/lastferry/"
 }

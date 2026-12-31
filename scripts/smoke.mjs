@@ -277,7 +277,7 @@ async function checkSite(browser, origin, device) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(origin);
     await page.getByRole('link', { name: 'Az utolsó komp indítása' }).click();
-    await expect(page).toHaveURL(origin + ferryPath);
+    await expect(page).toHaveURL(origin + ferryPath + '?lang=hu');
     await expect(page).toHaveTitle(/^Az utolsó komp/);
     const firstTrip = page.getByRole('button', { name: /^Első fuvar/ });
     await expect(firstTrip).toBeVisible({ timeout: 30000 });
@@ -294,6 +294,13 @@ async function checkSite(browser, origin, device) {
     await context.setOffline(true);
     await page.reload();
     await expect(firstTrip).toBeVisible({ timeout: 30000 });
+    await context.setOffline(false);
+    await page.goto(origin);
+    await page.getByRole('link', { name: 'Play in English' }).click();
+    await expect(page).toHaveURL(origin + ferryPath + '?lang=en');
+    await expect(page).toHaveTitle('The Last Ferry');
+    await expect(page.getByRole('button', { name: /^First Delivery/ })).toBeVisible({ timeout: 30000 });
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     assert.deepEqual(errors, [], device + ' browser errors');
     console.log(`${device}: portal, assets, profiles, merge, battle, save, offline and isolation passed.`);
   } finally {

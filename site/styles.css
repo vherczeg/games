@@ -117,6 +117,18 @@ nav a span { color: var(--accent); margin-inline-start: 5px; }
   object-position: center;
   transform: scale(1.48);
 }
+.game-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.game-language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+}
 .cover::after {
   content: "";
   position: absolute;

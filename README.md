@@ -27,3 +27,5 @@ A [BigNumCalc](https://games.herczeg.cc/bignumcalc/) statikus, magyar–angol de
 A [magyar kiadás](https://games.herczeg.cc/lastferry/) statikus csomagja a `site/lastferry/` mappában van. A forrás privát repóban marad. A pontos alapcommitot és a build beállításait a csomag `release.json` fájlja rögzíti. A játék forrásából Node.js 24 alatt az `npm ci`, majd az `npm run build -- --base /lastferry/` állítja elő a csomagot. Az éles buildben a fejlesztői libajutalom ki van kapcsolva.
 
 Az offline service worker a `/lastferry/` hatókörhöz tartozik, a mentések a böngészőben maradnak. Másik címről a Mentések panel exportálás és importálás műveleteivel vihetők át.
+
+A magyar kártyagomb a `?lang=hu` paramétert adja át, az [angol játéklink](https://games.herczeg.cc/lastferry/?lang=en) a `?lang=en` paramétert használja. A játékban a Beállítások menüben lehet nyelvet váltani. A két nyelv egy URL-előtagot, service workert és mentéstárat használ.
