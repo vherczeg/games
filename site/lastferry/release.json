@@ -5,6 +5,8 @@
     "hu",
     "en"
   ],
-  "sourceCommit": "95dec6c373460b56bdcae90e86c97b1586897ab7",
-  "base": "/lastferry/"
+  "sourceCommit": "6714b8aac65b476c1bf432fe91fb01cb5b50e07c",
+  "base": "/lastferry/",
+  "gooseReward": 500,
+  "openingBonuses": 5
 }
